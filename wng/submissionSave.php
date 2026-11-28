@@ -170,6 +170,7 @@ function ciniki_forms_wng_submissionSave(&$ciniki, $tnid, $request, &$form) {
     if( $rc['stat'] != 'ok' ) {
         return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.239', 'msg'=>'Unable to update label', 'err'=>$rc['err']));
     }
+    $form['submission']['label'] = $rc['label'];
 
     $rsp = array('stat'=>'ok');
     if( isset($api_args) ) {

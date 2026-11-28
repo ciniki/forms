@@ -107,6 +107,6 @@ function ciniki_forms_submissionLabelUpdate(&$ciniki, $tnid, $submission_id) {
         }
     }
 
-    return array('stat'=>'ok');
+    return array('stat'=>'ok', 'label'=>$label);
 }
 ?>

@@ -216,7 +216,7 @@ function ciniki_forms_wng_formProcess(&$ciniki, $tnid, &$request, $section) {
             }
             if( $sub['status'] < 90 ) {
                 $form['submissions'][$sid]['url'] = "<a class='button' href='{$request['base_url']}{$base_url}/{$sub['uuid']}'>Continue</a>";
-            } elseif( ($form['flags']&0x08) == 0 ) {
+            } elseif( ($form['flags']&0x80) == 0 ) {
                 $form['submissions'][$sid]['url'] = "<a class='button' href='{$request['base_url']}{$base_url}/{$sub['uuid']}'>Update</a>";
             } else {
                 $form['submissions'][$sid]['url'] = "";
@@ -307,7 +307,7 @@ function ciniki_forms_wng_formProcess(&$ciniki, $tnid, &$request, $section) {
         ciniki_core_loadMethod($ciniki, 'ciniki', 'forms', 'wng', 'submissionSave');
         $rc = ciniki_forms_wng_submissionSave($ciniki, $tnid, $request, $form);
         if( $rc['stat'] != 'ok' ) {
-            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.203', 'msg'=>'', 'err'=>$rc['err']));
+            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.203', 'msg'=>'Unable to update', 'err'=>$rc['err']));
         }
     }
 
@@ -591,9 +591,27 @@ function ciniki_forms_wng_formProcess(&$ciniki, $tnid, &$request, $section) {
                 'content' => (isset($form['thankyou']) && $form['thankyou'] != '' ? $form['thankyou'] : 'Thank you for your submission.'),
                 );
             if( $form['max_customer_submissions'] > 1 ) {
+                //
+                // Reload the list of submissions to get the proper label
+                //
+                ciniki_core_loadMethod($ciniki, 'ciniki', 'forms', 'wng', 'formSubmissionsLoad');
+                $rc = ciniki_forms_wng_formSubmissionsLoad($ciniki, $tnid, $request, $form);
+                if( $rc['stat'] != 'ok' ) {
+                    return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.252', 'msg'=>'Unable to update', 'err'=>$rc['err']));
+                }
+                $block_submission_list['rows'] = $form['submissions'];
+
                 $blocks[] = $block_submission_list;
-                if( isset($block_submission_new) ) {
-                    $blocks[] = $block_submission_new;
+                if( count($form['submissions']) < $form['max_customer_submissions'] ) {
+                    $blocks[] = [
+                        'type' => 'buttons',
+                        'class' => 'aligncenter',
+                        'list' => [[
+                            'text' => 'Start New Submission',
+                            'page' => 0,
+                            'url' => $base_url . '/new',
+                            ]],
+                        ];
                 }
             }
             return array('stat'=>'ok', 'blocks'=>$blocks);
