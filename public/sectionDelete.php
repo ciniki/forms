@@ -68,7 +68,7 @@ function ciniki_forms_sectionDelete(&$ciniki) {
         return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.15', 'msg'=>'Unable to load get the number of items', 'err'=>$rc['err']));
     }
     if( $rc['num'] > 0 ) {
-        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.16', 'msg'=>'There are still fields in this section'));
+        return array('stat'=>'warn', 'err'=>array('code'=>'ciniki.forms.16', 'msg'=>'There are still fields in this section'));
     }
 
     //
@@ -80,7 +80,7 @@ function ciniki_forms_sectionDelete(&$ciniki) {
         return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.45', 'msg'=>'Unable to check if the section is still being used.', 'err'=>$rc['err']));
     }
     if( $rc['used'] != 'no' ) {
-        return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.46', 'msg'=>'The section is still in use. ' . $rc['msg']));
+        return array('stat'=>'warn', 'err'=>array('code'=>'ciniki.forms.46', 'msg'=>'The section is still in use. ' . $rc['msg']));
     }
 
     //
