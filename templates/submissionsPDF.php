@@ -169,6 +169,7 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                     $line_heights = array();
                     foreach($section['fields'] as $fid => $field) { 
                         if( $field['ftype'] == 'newline' ) {
+                            $cur_line++;
                             continue;
                         }
     //                    if( $field['ftype'] == 'break' ) {
@@ -181,7 +182,7 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                             && isset($field['pdf_value_size']) && is_numeric($field['pdf_value_size']) 
                             ) {
                             $w = array($field['pdf_label_size'], $field['pdf_value_size']);
-                            $newline = 0;
+                            $newline = ($w[0] + $w[1]) >= 180 ? 1 : 0;
                         } elseif( ($field['field_size'] == 'small' || $field['field_size'] == 'small-medium') 
                             && isset($field['group_size']) && $field['group_size'] == 3 
                             ) {
@@ -223,8 +224,8 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                             $field['value'] = $addr;
                         } 
                         elseif( $field['ftype'] == 'content' ) {
-                            $field['value'] = $field['description'];
-                            $section['fields'][$fid]['value'] = $field['description'];
+                            $field['value'] = preg_replace("/\n/", '<br>', $field['description']);
+                            $section['fields'][$fid]['value'] = preg_replace("/\n/", '<br>', $field['description']);
                         }
 
                         //
@@ -238,6 +239,9 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                         }
                         if( $value_height > $lh ) {
                             $lh = $value_height;
+                        }
+                        if( $field['ftype'] == 'content' && $field['field_size'] == 'large' ) {
+                            $lh = $label_height + $value_height;
                         }
                         $section['fields'][$fid]['widths'] = $w;
                         $section['fields'][$fid]['line'] = $cur_line;
@@ -363,9 +367,9 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                                 continue;
                             }
                             elseif( $field['ftype'] == 'content' && $field['field_size'] == 'large' ) {
-                                if( $field['label'] == '' ) {
-                                    continue;
-                                }
+//                                if( $field['label'] == '' ) {
+//                                    continue;
+//                                }
                                 $field_width = 180;
                                 if( isset($field['pdf_label_size']) && is_numeric($field['pdf_label_size']) ) {
                                     $field_width = $field['pdf_label_size'];
@@ -375,9 +379,24 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                                     $pdf->Ln();
                                 }
                                 $lh = isset($line_heights[$field['line']]) ? $line_heights[$field['line']] : 0;
-                                $pdf->setFont('', 'B', 10);
-                                $pdf->MultiCell($field_width, $lh, $field['label'], 1, 'L', $fill, 0);
+                                if( $field['label'] != '' ) {
+                                    if( $field['value'] != '' ) {
+                                        $pdf->SetCellPaddings(2,2,2,1);
+                                    }
+                                    $lh = $pdf->getStringHeight(180, $field['label']);
+                                    $pdf->setFont('', 'B', 10);
+                                    $pdf->MultiCell($field_width, $lh, $field['label'], 'LTR', 'L', $fill, 1, '', '', true,0,true);
+                                    $pdf->SetCellPaddings(2,2,2,2);
+                                }
                                 $pdf->setFont('', '', 10);
+                                if( $field['value'] != '' ) {
+                                    if( $field['value'] != '' ) {
+                                        $pdf->SetCellPaddings(2,1,2,2);
+                                    }
+                                    $lh = $pdf->getStringHeight(180, $field['value']);
+                                    $pdf->MultiCell($field_width, $lh, $field['value'], 'LBR', 'L', $fill, 1, '', '', true,0,true);
+                                    $pdf->SetCellPaddings(2,2,2,2);
+                                }
 //                                $fill = ($fill == 0 ? 1 : 0);
                                 if( $pdf->getX() > 180 ) {
                                     $pdf->Ln();
