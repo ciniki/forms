@@ -221,7 +221,12 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                             }
                             $section['fields'][$fid]['value'] = $addr;
                             $field['value'] = $addr;
+                        } 
+                        elseif( $field['ftype'] == 'content' ) {
+                            $field['value'] = $field['description'];
+                            $section['fields'][$fid]['value'] = $field['description'];
                         }
+
                         //
                         // Find the tallest field for this line
                         //
