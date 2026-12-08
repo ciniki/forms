@@ -289,7 +289,8 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                             }
                         }
 
-                        if( $pdf->GetY() > ($pdf->getPageHeight() - 50) ) {
+                        if( $pdf->GetY() > ($pdf->getPageHeight() - 40) ) {
+                            error_log('add');
                             $pdf->AddPage();
                         }
     //                    $pdf->Ln();
@@ -319,7 +320,7 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                                 $fill=1;
                                 continue;
                             }
-                            if( $pdf->GetY() > ($pdf->getPageHeight() - 35) ) {
+                            if( $pdf->GetY() > ($pdf->getPageHeight() - 30) ) {
                                 $pdf->AddPage();
                                 $pdf->setFont('', 'B', 12);
                                 $pdf->MultiCell(180, 12, $section['label'] . ($repeats > 1 ? ' #' . $i : '') . ' - continued', 0, 'L', 0, 1, '', '', true, 0, false, true, 12, 'B');
@@ -385,7 +386,7 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                                     }
                                     $lh = $pdf->getStringHeight(180, $field['label']);
                                     $pdf->setFont('', 'B', 10);
-                                    $pdf->MultiCell($field_width, $lh, $field['label'], 'LTR', 'L', $fill, 1, '', '', true,0,true);
+                                    $pdf->MultiCell($field_width, $lh, $field['label'], ($field['value'] != '' ? 'LTR' : '1'), 'L', $fill, 1, '', '', true,0,true);
                                     $pdf->SetCellPaddings(2,2,2,2);
                                 }
                                 $pdf->setFont('', '', 10);
@@ -394,7 +395,7 @@ function ciniki_forms_templates_submissionsPDF(&$ciniki, $tnid, $args) {
                                         $pdf->SetCellPaddings(2,1,2,2);
                                     }
                                     $lh = $pdf->getStringHeight(180, $field['value']);
-                                    $pdf->MultiCell($field_width, $lh, $field['value'], 'LBR', 'L', $fill, 1, '', '', true,0,true);
+                                    $pdf->MultiCell($field_width, $lh, $field['value'], ($field['label'] != '' ? 'LBR' : '1'), 'L', $fill, 1, '', '', true,0,true);
                                     $pdf->SetCellPaddings(2,2,2,2);
                                 }
 //                                $fill = ($fill == 0 ? 1 : 0);
