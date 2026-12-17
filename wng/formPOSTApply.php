@@ -157,7 +157,11 @@ function ciniki_forms_wng_formPOSTApply(&$ciniki, $tnid, $request, &$form) {
                     elseif( $field['ftype'] == 'document' && isset($_FILES["f-{$field['id']}"]['name']) ) {
                         $file = $_FILES["f-{$field['id']}"];
                         if( !isset($file['tmp_name']) || $file['tmp_name'] == '' ) {
-                            return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.214', 'problem'=>'other', 'msg'=>'There was an error uploading your file, please try again or contact us for help.'));
+                            if( $field['required'] == 'yes' ) {
+                                return array('stat'=>'fail', 'err'=>array('code'=>'ciniki.forms.214', 'problem'=>'other', 'msg'=>'There was an error uploading your file, please try again or contact us for help.'));
+                            } 
+                            // Skip this field when blank and not required
+                            continue;
                         }
                         $storage_filename = $tenant_storage_dir . '/ciniki.forms/documents/' . $form['submission']['uuid'][0] . '/' . $form['submission']['uuid'] .'_1_' . $field['uuid'];
                         //
