@@ -22,6 +22,7 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
     //
     // Build PDF for emailing
     //
+    $attachments = [];
     if( ($form['flags']&0x08) == 0x08 || (isset($form['notify_emails']) && $form['notify_emails'] != '') ) {
         //
         // Load tenant details
@@ -31,7 +32,17 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
         if( $rc['stat'] != 'ok' ) {
             return $rc;
         }
-        $tenant_details = isset($rc['details']) ? $rc['details'] : array();
+        $tenant_details = isset($rc['details']) ? $rc['details'] : [];
+
+        //
+        // Get the tenant storage directory
+        //
+        ciniki_core_loadMethod($ciniki, 'ciniki', 'tenants', 'hooks', 'storageDir');
+        $rc = ciniki_tenants_hooks_storageDir($ciniki, $tnid, []);
+        if( $rc['stat'] != 'ok' ) {
+            return $rc;
+        }
+        $tenant_storage_dir = $rc['storage_dir'];
 
         //
         // Generate the PDF
@@ -39,13 +50,42 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
         ciniki_core_loadMethod($ciniki, 'ciniki', 'forms', 'templates', 'submissionsPDF');
         $rc = ciniki_forms_templates_submissionsPDF($ciniki, $tnid, array(
             'tenant_details' => $tenant_details,
-            'submission_ids' => array($form['submission']['id']),
+            'submission_ids' => [$form['submission']['id']],
             'terms' => 'yes',
             ));
         if( $rc['stat'] != 'ok' ) {
             error_log('ERR: Unable to generate submission pdf ' . print_r($rc['err'], true));
         } else {
              $pdf = $rc['pdf'];
+        }
+        $filename = preg_replace('/[^a-zA-Z0-9_]/', '', preg_replace('/ /', '_', "{$form['name']} - Submission")) . '.pdf';
+        $attachments[] = ['content'=>$pdf->Output($filename, 'S'), 'filename'=>$filename];
+
+        //
+        // Load the attachments from the form
+        //
+        if( isset($form['sections']) ) {
+            foreach($form['sections'] as $section) {
+                if( !isset($section['fields']) ) {
+                    continue;
+                }
+                if( isset($section['flags']) && ($section['flags']&0x01) == 0x01 ) {
+                    for($i = 1; $i <= $section['max_repeats']; $i++) {
+                        foreach($section['fields'] as $field) {
+                            if( $field['ftype'] == 'document' ) {
+                                $storage_filename = $tenant_storage_dir . '/ciniki.forms/documents/' . $form['submission']['uuid'][0] . '/' . $form['submission']['uuid'] . '_' . $i . '_' . $field['uuid'];
+                                $attachments[] = ['content'=>file_get_contents($storage_filename), 'filename'=>$field['value']];
+                            }
+                        }
+                    }
+                }
+                foreach($section['fields'] as $field) {
+                    if( $field['ftype'] == 'document' ) {
+                        $storage_filename = $tenant_storage_dir . '/ciniki.forms/documents/' . $form['submission']['uuid'][0] . '/' . $form['submission']['uuid'] . '_1_' . $field['uuid'];
+                        $attachments[] = ['content'=>file_get_contents($storage_filename), 'filename'=>$field['value']];
+                    }
+                }
+            }
         }
     }
 
@@ -64,7 +104,6 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
             $htmlmsg = "Thank you for your submission, we have attached a copy.";
             $textmsg = strip_tags($htmlmsg);
         }
-        $filename = preg_replace('/[^a-zA-Z0-9_]/', '', preg_replace('/ /', '_', $subject)) . '.pdf';
 
         //
         // If the customer is logged in
@@ -85,7 +124,7 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
             // Send the email
             //
             ciniki_core_loadMethod($ciniki, 'ciniki', 'mail', 'hooks', 'addMessage');
-            $rc = ciniki_mail_hooks_addMessage($ciniki, $tnid, array(
+            $rc = ciniki_mail_hooks_addMessage($ciniki, $tnid, [
                 'object' => 'ciniki.forms.submission',
                 'object_id' => $form['submission']['id'],
                 'customer_id' => $customer['id'],
@@ -94,8 +133,8 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
                 'subject' => $subject,
                 'html_content' => $textmsg,
                 'text_content' => $textmsg,
-                'attachments' => array(array('content'=>$pdf->Output($filename, 'S'), 'filename'=>$filename)),
-                ));
+                'attachments' => $attachments,
+                ]);
             if( $rc['stat'] != 'ok' ) {
                 error_log('ERR: Unable to email submission' . print_r($rc['err'], true));
             } else {
@@ -126,7 +165,7 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
                     'subject' => $subject,
                     'html_content' => $textmsg,
                     'text_content' => $textmsg,
-                    'attachments' => array(array('content'=>$pdf->Output($filename, 'S'), 'filename'=>$filename)),
+                    'attachemnts' => $attachments,
                     ));
                 if( $rc['stat'] != 'ok' ) {
                     error_log('ERR: Unable to email submission' . print_r($rc['err'], true));
@@ -154,8 +193,6 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
         }
         $textmsg = strip_tags($htmlmsg);
 
-        $filename = preg_replace('/[^a-zA-Z0-9_]/', '', preg_replace('/ /', '_', $subject)) . '.pdf';
-
         //
         // Send the email
         //
@@ -164,7 +201,7 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
             $email = trim($email);
             if( $email != '' ) {
                 ciniki_core_loadMethod($ciniki, 'ciniki', 'mail', 'hooks', 'addMessage');
-                $rc = ciniki_mail_hooks_addMessage($ciniki, $tnid, array(
+                $rc = ciniki_mail_hooks_addMessage($ciniki, $tnid, [
                     'object' => 'ciniki.forms.submission',
                     'object_id' => $form['submission']['id'],
                     'customer_id' => 0,
@@ -173,8 +210,8 @@ function ciniki_forms_formSubmitEmail(&$ciniki, $tnid, $args) {
                     'subject' => $subject,
                     'html_content' => $textmsg,
                     'text_content' => $textmsg,
-                    'attachments' => array(array('content'=>$pdf->Output($filename, 'S'), 'filename'=>$filename)),
-                    ));
+                    'attachments' => $attachments,
+                    ]);
                 if( $rc['stat'] != 'ok' ) {
                     error_log('ERR: Unable to email submission' . print_r($rc['err'], true));
                 } else {
