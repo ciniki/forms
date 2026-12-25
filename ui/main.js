@@ -739,6 +739,7 @@ function ciniki_forms_main() {
                 }},
         '_options':{'label':'Options', 'visible':'hidden', 'fields':{
             'price':{'label':'Option Price', 'type':'text', 'size':'small', 'active':'no'},
+            'step':{'label':'Step Increment', 'type':'text', 'size':'small', 'active':'no'},
             'formula':{'label':'Formula', 'type':'textarea', 'size':'small', 'active':'no'},
             'max-characters':{'label':'Maximum Characters', 'type':'text', 'size':'small', 'active':'no'},
             'max-words':{'label':'Word Limit', 'type':'text', 'size':'small', 'active':'no'},
@@ -790,6 +791,9 @@ function ciniki_forms_main() {
         if( t == 'text' ) {
             this.sections._options.visible = 'yes';
             this.sections._options.fields['max-characters'].active = 'yes';
+        } else if( t == 'number' ) {
+            this.sections._options.visible = 'yes';
+            this.sections._options.fields['step'].active = 'yes';
         } else if( t == 'textarea' ) {
             this.sections._options.visible = 'yes';
             this.sections._options.fields['max-words'].active = 'yes';

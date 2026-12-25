@@ -22,6 +22,11 @@ function ciniki_forms_fieldOptionsParse(&$ciniki, $tnid, $ftype, $args, $json_op
             $options['max-characters'] = trim($args['max-characters']);
         }
     }
+    elseif( $ftype == 'number' ) {
+        if( isset($args['step']) ) {
+            $options['step'] = trim($args['step']);
+        }
+    }
     elseif( $ftype == 'textarea' ) {
         if( isset($args['max-words']) ) {
             $options['max-words'] = trim($args['max-words']);
